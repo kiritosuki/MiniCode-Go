@@ -1,0 +1,10 @@
+.DS_Store
+bin/
+dist/
+coverage/
+*.test
+*.out
+*.log
+.env
+.env.*
+!.env.example
