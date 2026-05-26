@@ -244,7 +244,7 @@ func snipBoundaryContent(removedCount, tokensFreed int) string {
 	}, "\n")
 }
 
-func BuildAnthropicSnipBoundaryText() string {
+func BuildSnipBoundaryText() string {
 	return strings.Join([]string{
 		"[Snipped earlier conversation segment]",
 		"",

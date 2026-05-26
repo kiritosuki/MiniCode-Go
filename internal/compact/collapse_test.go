@@ -41,7 +41,7 @@ func TestApplyCollapseIfNeededCreatesCommittedSpan(t *testing.T) {
 	for i := 0; i < 45; i++ {
 		messages = append(messages, agent.ChatMessage{ID: "m" + string(rune('a'+i%26)) + string(rune('a'+i/26)), Role: "user", Content: strings.Repeat("x", 1000)})
 	}
-	result := ApplyCollapseIfNeeded(messages, "claude", summaryModel{}, NewCollapseState(), true)
+	result := ApplyCollapseIfNeeded(messages, "gpt-4o", summaryModel{}, NewCollapseState(), true)
 	if !result.Collapsed || len(result.State.Spans) != 1 {
 		t.Fatalf("expected collapse span, got %+v", result)
 	}
@@ -62,7 +62,7 @@ func TestSnipProtectsMutatingToolRound(t *testing.T) {
 	for i := 0; i < 130; i++ {
 		messages = append(messages, agent.ChatMessage{ID: "after-user", Role: "user", Content: strings.Repeat("b", 2500)})
 	}
-	result := Snip(messages, "claude")
+	result := Snip(messages, "gpt-4o")
 	if !result.DidSnip {
 		t.Fatalf("expected snip, got reason=%s", result.Reason)
 	}
@@ -87,7 +87,7 @@ func TestSnipProtectsImportantErrorNeighbors(t *testing.T) {
 	for i := 0; i < 170; i++ {
 		messages = append(messages, agent.ChatMessage{ID: "after", Role: "user", Content: strings.Repeat("b", 2500)})
 	}
-	result := Snip(messages, "claude")
+	result := Snip(messages, "gpt-4o")
 	if !result.DidSnip {
 		t.Fatalf("expected snip, got reason=%s", result.Reason)
 	}

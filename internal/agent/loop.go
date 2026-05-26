@@ -59,15 +59,15 @@ func RunTurn(opts TurnOptions) []ChatMessage {
 		}
 		if next.Type == "assistant" {
 			content := strings.TrimSpace(next.Content)
-			// Anthropic 在长 thinking 时可能 pause_turn/max_tokens 但没有文本。
+			// 某些兼容接口在截断或暂停时可能只给 stop reason 而没有文本。
 			// 这类空响应可以继续请求一次，而不是直接结束任务。
 			if isRecoverableThinkingStop(content == "", next.Diagnostics) && recoverableThinkingRetries < 3 {
 				recoverableThinkingRetries++
-				progress := "模型返回 pause_turn，正在继续请求后续步骤..."
-				continuation := "Resume from the previous pause_turn and continue the task immediately. Produce the next concrete tool call, code change, or an explicit <final> answer only if the task is complete."
-				if next.Diagnostics.StopReason == "max_tokens" {
-					progress = "模型在 thinking 阶段触发 max_tokens，正在继续请求后续步骤..."
-					continuation = "Your previous response hit max_tokens during thinking before producing the next actionable step. Resume immediately and continue with the next concrete tool call, code change, or an explicit <final> answer only if the task is complete. Do not repeat the earlier plan."
+				progress := "模型返回空的可恢复响应，正在继续请求后续步骤..."
+				continuation := "Resume from the previous interrupted response and continue the task immediately. Produce the next concrete tool call, code change, or an explicit <final> answer only if the task is complete."
+				if next.Diagnostics.StopReason == "max_tokens" || next.Diagnostics.StopReason == "length" {
+					progress = "模型响应被 token 上限截断，正在继续请求后续步骤..."
+					continuation = "Your previous response hit the token limit before producing the next actionable step. Resume immediately and continue with the next concrete tool call, code change, or an explicit <final> answer only if the task is complete. Do not repeat the earlier plan."
 				}
 				if opts.Callbacks.OnProgress != nil {
 					opts.Callbacks.OnProgress(progress)
@@ -134,7 +134,7 @@ func RunTurn(opts TurnOptions) []ChatMessage {
 			msg    ChatMessage
 		}
 		var results []executed
-		// 工具结果先执行并落盘压缩，随后再按 Anthropic 要求追加 tool_use/tool_result 消息。
+		// 工具结果先执行并落盘压缩，随后再追加内部 tool_call/tool_result 事件。
 		for _, call := range next.Calls {
 			if opts.Callbacks.OnToolStart != nil {
 				opts.Callbacks.OnToolStart(call.ToolName, call.Input)
@@ -192,8 +192,11 @@ func isRecoverableThinkingStop(isEmpty bool, diag StepDiagnostics) bool {
 	if !isEmpty {
 		return false
 	}
-	if diag.StopReason != "pause_turn" && diag.StopReason != "max_tokens" {
+	if diag.StopReason != "pause_turn" && diag.StopReason != "max_tokens" && diag.StopReason != "length" {
 		return false
+	}
+	if diag.StopReason == "max_tokens" || diag.StopReason == "length" {
+		return true
 	}
 	for _, typ := range diag.BlockTypes {
 		if typ == "thinking" {

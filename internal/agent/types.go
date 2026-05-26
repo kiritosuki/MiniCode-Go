@@ -9,8 +9,8 @@ type ProviderUsage struct {
 	Source       string `json:"source"`
 }
 
-// ThinkingBlock 用于保留 Anthropic thinking/redacted_thinking block。
-// 当前 Go 版不主动展示 thinking，但会在跨工具调用时原样回传给模型。
+// ThinkingBlock 保留历史 transcript 中可能存在的推理块。
+// OpenAI 兼容适配器不会主动生成这类块，但 session/compact 仍能安全承载旧数据。
 type ThinkingBlock map[string]any
 
 // ChatMessage 是 MiniCode 的结构化消息模型。
@@ -60,7 +60,7 @@ type AgentStep struct {
 	Usage          *ProviderUsage
 }
 
-// ModelAdapter 是模型适配器接口。Anthropic 兼容 API 和 mock model 都实现它。
+// ModelAdapter 是模型适配器接口。OpenAI 兼容 API 和 mock model 都实现它。
 type ModelAdapter interface {
 	Next(messages []ChatMessage) (AgentStep, error)
 }

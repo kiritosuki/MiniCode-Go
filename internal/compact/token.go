@@ -118,16 +118,6 @@ func modelContextWindow(model string) windowInfo {
 		outputReserve int
 	}
 	rules := []rule{
-		{[]string{"claude-opus-4-6", "claude opus 4.6", "opus-4-6"}, 200000, 16000},
-		{[]string{"claude-sonnet-4-6", "claude sonnet 4.6", "sonnet-4-6"}, 200000, 16000},
-		{[]string{"claude-haiku-4-5", "claude haiku 4.5", "haiku-4-5"}, 200000, 16000},
-		{[]string{"claude-opus-4-1", "claude opus 4.1", "opus-4-1", "claude-opus-4", "claude opus 4", "opus-4"}, 200000, 16000},
-		{[]string{"claude-sonnet-4", "claude sonnet 4", "sonnet-4"}, 200000, 16000},
-		{[]string{"claude-3-7-sonnet", "claude 3.7 sonnet", "3-7-sonnet"}, 200000, 8192},
-		{[]string{"claude-3-5-sonnet", "claude 3.5 sonnet", "3-5-sonnet", "claude-3-sonnet"}, 200000, 8192},
-		{[]string{"claude-3-5-haiku", "claude 3.5 haiku", "3-5-haiku"}, 200000, 8192},
-		{[]string{"claude-3-opus", "claude 3 opus"}, 200000, 4096},
-		{[]string{"claude-3-haiku", "claude 3 haiku"}, 200000, 4096},
 		{[]string{"gpt-5-codex", "gpt-5.4", "gpt-5.2", "gpt-5.1", "gpt-5"}, 128000, 16000},
 		{[]string{"o4-mini", "o3", "o1-pro", "o1"}, 200000, 16000},
 		{[]string{"gpt-4.1-mini", "gpt-4.1-nano", "gpt-4.1"}, 1047576, 16000},

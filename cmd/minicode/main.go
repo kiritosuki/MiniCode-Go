@@ -68,7 +68,7 @@ func main() {
 	if os.Getenv("MINI_CODE_MODEL_MODE") == "mock" || runtimeErr != nil {
 		adapter = model.Mock{}
 	} else {
-		adapter = &model.Anthropic{Tools: reg, LoadConfig: func() (config.Runtime, error) { return config.LoadRuntime(cwd) }}
+		adapter = &model.OpenAI{Tools: reg, LoadConfig: func() (config.Runtime, error) { return config.LoadRuntime(cwd) }}
 	}
 	sessionID := session.NewID()
 	var resumeMessages []agent.ChatMessage

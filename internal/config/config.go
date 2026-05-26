@@ -55,11 +55,6 @@ func MCPPath() string         { return filepath.Join(HomeDir(), "mcp.json") }
 func MCPTokensPath() string   { return filepath.Join(HomeDir(), "mcp-tokens.json") }
 func ProjectsDir() string     { return filepath.Join(HomeDir(), "projects") }
 
-func ClaudeSettingsPath() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".claude", "settings.json")
-}
-
 func ProjectMCPPath(cwd string) string { return filepath.Join(cwd, ".mcp.json") }
 
 func readSettings(path string) (Settings, error) {
@@ -213,10 +208,6 @@ func mergeSettings(base, override Settings) Settings {
 }
 
 func EffectiveSettings(cwd string) (Settings, error) {
-	claude, err := readSettings(ClaudeSettingsPath())
-	if err != nil {
-		return Settings{}, err
-	}
 	globalMCP, err := readMCPConfig(MCPPath())
 	if err != nil {
 		return Settings{}, err
@@ -229,7 +220,7 @@ func EffectiveSettings(cwd string) (Settings, error) {
 	if err != nil {
 		return Settings{}, err
 	}
-	return mergeSettings(mergeSettings(mergeSettings(claude, Settings{McpServers: globalMCP}), Settings{McpServers: projectMCP}), mini), nil
+	return mergeSettings(mergeSettings(Settings{McpServers: globalMCP}, Settings{McpServers: projectMCP}), mini), nil
 }
 
 func SaveMiniCodeSettings(updates Settings) error {
@@ -265,14 +256,14 @@ func LoadRuntime(cwd string) (Runtime, error) {
 		model = strings.TrimSpace(settings.Model)
 	}
 	if model == "" {
-		model = envString(settings, "ANTHROPIC_MODEL")
+		model = envString(settings, "OPENAI_MODEL")
 	}
-	baseURL := envString(settings, "ANTHROPIC_BASE_URL")
+	baseURL := envString(settings, "OPENAI_BASE_URL")
 	if baseURL == "" {
-		baseURL = "https://api.anthropic.com"
+		baseURL = "https://api.openai.com/v1"
 	}
-	authToken := envString(settings, "ANTHROPIC_AUTH_TOKEN")
-	apiKey := envString(settings, "ANTHROPIC_API_KEY")
+	authToken := envString(settings, "OPENAI_AUTH_TOKEN")
+	apiKey := envString(settings, "OPENAI_API_KEY")
 	maxTokens := settings.MaxOutputTokens
 	if raw := strings.TrimSpace(os.Getenv("MINI_CODE_MAX_OUTPUT_TOKENS")); raw != "" {
 		if parsed, err := strconv.Atoi(raw); err == nil && parsed > 0 {
@@ -280,15 +271,15 @@ func LoadRuntime(cwd string) (Runtime, error) {
 		}
 	}
 	if model == "" {
-		return Runtime{}, errors.New("No model configured. Set ~/.mini-code/settings.json or env.ANTHROPIC_MODEL.")
+		return Runtime{}, errors.New("No model configured. Set ~/.mini-code/settings.json or env.OPENAI_MODEL.")
 	}
 	if authToken == "" && apiKey == "" {
-		return Runtime{}, errors.New("No auth configured. Set ANTHROPIC_AUTH_TOKEN or ANTHROPIC_API_KEY in ~/.mini-code/settings.json or process env.")
+		return Runtime{}, errors.New("No auth configured. Set OPENAI_API_KEY or OPENAI_AUTH_TOKEN in ~/.mini-code/settings.json or process env.")
 	}
 	return Runtime{
 		Model: model, BaseURL: baseURL, AuthToken: authToken, APIKey: apiKey,
 		MaxOutputTokens: ResolveMaxOutputTokens(model, maxTokens), McpServers: settings.McpServers,
-		SourceSummary: fmt.Sprintf("config: %s > %s > process.env", SettingsPath(), ClaudeSettingsPath()),
+		SourceSummary: fmt.Sprintf("config: %s > process.env", SettingsPath()),
 	}, nil
 }
 
@@ -311,16 +302,6 @@ func ResolveMaxOutputTokens(model string, configured int) int {
 
 func modelMaxOutputLimits(model string) (int, int) {
 	rules := []maxOutputRule{
-		{[]string{"claude-opus-4-6", "claude opus 4.6", "opus-4-6"}, 128000, 128000},
-		{[]string{"claude-sonnet-4-6", "claude sonnet 4.6", "sonnet-4-6"}, 64000, 64000},
-		{[]string{"claude-haiku-4-5", "claude haiku 4.5", "haiku-4-5"}, 64000, 64000},
-		{[]string{"claude-opus-4-1", "claude opus 4.1", "opus-4-1", "claude-opus-4", "claude opus 4", "opus-4"}, 32000, 32000},
-		{[]string{"claude-sonnet-4", "claude sonnet 4", "sonnet-4"}, 64000, 64000},
-		{[]string{"claude-3-7-sonnet", "claude 3.7 sonnet", "3-7-sonnet"}, 8192, 8192},
-		{[]string{"claude-3-5-sonnet", "claude 3.5 sonnet", "3-5-sonnet", "claude-3-sonnet"}, 8192, 8192},
-		{[]string{"claude-3-5-haiku", "claude 3.5 haiku", "3-5-haiku"}, 8192, 8192},
-		{[]string{"claude-3-opus", "claude 3 opus"}, 4096, 4096},
-		{[]string{"claude-3-haiku", "claude 3 haiku"}, 4096, 4096},
 		{[]string{"gpt-5-codex", "gpt-5.4", "gpt-5.2", "gpt-5.1", "gpt-5"}, 128000, 128000},
 		{[]string{"o4-mini", "o3", "o1-pro", "o1"}, 100000, 100000},
 		{[]string{"gpt-4.1-mini", "gpt-4.1-nano", "gpt-4.1"}, 32768, 32768},

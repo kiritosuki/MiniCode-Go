@@ -22,12 +22,12 @@ func (m *sequenceModel) Next(messages []ChatMessage) (AgentStep, error) {
 	return step, nil
 }
 
-func TestRunTurnRecoversThinkingPauseTurn(t *testing.T) {
+func TestRunTurnRecoversTruncatedEmptyResponse(t *testing.T) {
 	model := &sequenceModel{steps: []AgentStep{
 		{
 			Type:        "assistant",
 			Content:     "",
-			Diagnostics: StepDiagnostics{StopReason: "pause_turn", BlockTypes: []string{"thinking"}},
+			Diagnostics: StepDiagnostics{StopReason: "max_tokens", BlockTypes: []string{"thinking"}},
 		},
 		{Type: "assistant", Content: "done", Kind: "final"},
 	}}
@@ -39,19 +39,19 @@ func TestRunTurnRecoversThinkingPauseTurn(t *testing.T) {
 		MaxSteps:    4,
 	})
 	if model.calls != 2 {
-		t.Fatalf("expected retry after pause_turn, got %d model calls", model.calls)
+		t.Fatalf("expected retry after truncated empty response, got %d model calls", model.calls)
 	}
 	if messages[len(messages)-1].Role != "assistant" || messages[len(messages)-1].Content != "done" {
 		t.Fatalf("expected final done message, got %+v", messages[len(messages)-1])
 	}
 	foundContinuation := false
 	for _, msg := range messages {
-		if msg.Role == "user" && strings.Contains(msg.Content, "pause_turn") {
+		if msg.Role == "user" && strings.Contains(msg.Content, "token limit") {
 			foundContinuation = true
 		}
 	}
 	if !foundContinuation {
-		t.Fatalf("expected continuation prompt after recoverable thinking stop: %+v", messages)
+		t.Fatalf("expected continuation prompt after recoverable empty stop: %+v", messages)
 	}
 }
 

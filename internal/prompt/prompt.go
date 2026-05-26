@@ -17,9 +17,8 @@ func maybeRead(path string) string {
 }
 
 // BuildSystemPrompt 复刻 TS 版的核心系统提示。
-// 它把权限、skills、MCP 状态和 CLAUDE.md 统一投射给模型。
+// 它把权限、skills、MCP 状态和项目指令统一投射给模型。
 func BuildSystemPrompt(cwd string, permissionSummary []string, skills []tool.SkillSummary, mcpServers []tool.McpServerSummary) string {
-	home, _ := os.UserHomeDir()
 	parts := []string{
 		"You are mini-code, a terminal coding assistant.",
 		"Default behavior: inspect the repository, use tools, make code changes when appropriate, and explain results clearly.",
@@ -59,11 +58,8 @@ func BuildSystemPrompt(cwd string, permissionSummary []string, skills []tool.Ski
 		}
 		parts = append(parts, "Configured MCP servers:\n"+strings.Join(lines, "\n"))
 	}
-	if text := maybeRead(filepath.Join(home, ".claude", "CLAUDE.md")); text != "" {
-		parts = append(parts, "Global instructions from ~/.claude/CLAUDE.md:\n"+text)
-	}
-	if text := maybeRead(filepath.Join(cwd, "CLAUDE.md")); text != "" {
-		parts = append(parts, "Project instructions from "+filepath.Join(cwd, "CLAUDE.md")+":\n"+text)
+	if text := maybeRead(filepath.Join(cwd, "MINICODE.md")); text != "" {
+		parts = append(parts, "Project instructions from "+filepath.Join(cwd, "MINICODE.md")+":\n"+text)
 	}
 	return strings.Join(parts, "\n\n")
 }

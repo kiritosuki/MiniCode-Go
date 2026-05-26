@@ -7,8 +7,8 @@ TUI 层不追求逐像素复刻 TS/Ink 版本，但保留完整交互能力：�
 ## 功能
 
 - `model -> tool -> model` 多步 agent loop
-- Anthropic Messages API 兼容模型适配器
-- thinking / redacted thinking block 跨工具调用保留
+- OpenAI-compatible Chat Completions 模型适配器
+- 支持 GPT、DeepSeek 以及其它 OpenAI 规范兼容接口的 function calling
 - provider usage 驱动的上下文 token accounting
 - microcompact、auto compact、deterministic snip compact、context collapse projection
 - oversized tool result 落盘并用 preview 替换上下文
@@ -62,25 +62,37 @@ MINI_CODE_MODEL_MODE=mock go run ./cmd/minicode
 
 ## 配置
 
-MiniCode-Go 使用独立配置目录，兼容读取部分 Claude 配置：
+MiniCode-Go 使用独立配置目录，模型接口采用 OpenAI-compatible `/chat/completions` 规范：
 
 - `~/.mini-code/settings.json`
 - `~/.mini-code/mcp.json`
 - `~/.mini-code/mcp-tokens.json`
 - `~/.mini-code/history.jsonl`
 - project `.mcp.json`
-- fallback: `~/.claude/settings.json`
 
 示例：
 
 ```json
 {
-  "model": "claude-sonnet-4-5",
-  "maxOutputTokens": 64000,
+  "model": "deepseek-chat",
+  "maxOutputTokens": 8000,
   "env": {
-    "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
-    "ANTHROPIC_AUTH_TOKEN": "your-token",
-    "ANTHROPIC_MODEL": "claude-sonnet-4-5"
+    "OPENAI_BASE_URL": "https://api.deepseek.com/v1",
+    "OPENAI_API_KEY": "your-token",
+    "OPENAI_MODEL": "deepseek-chat"
+  }
+}
+```
+
+OpenAI 官方接口示例：
+
+```json
+{
+  "model": "gpt-4.1",
+  "env": {
+    "OPENAI_BASE_URL": "https://api.openai.com/v1",
+    "OPENAI_API_KEY": "your-token",
+    "OPENAI_MODEL": "gpt-4.1"
   }
 }
 ```
@@ -91,11 +103,12 @@ MiniCode-Go 使用独立配置目录，兼容读取部分 Claude 配置：
 - `MINI_CODE_MODEL`
 - `MINI_CODE_MODEL_MODE=mock`
 - `MINI_CODE_MAX_OUTPUT_TOKENS`
+- `MINI_CODE_OPENAI_MAX_TOKENS_FIELD`
 - `MINI_CODE_MAX_RETRIES`
 - `MINI_CODE_COMMAND_TIMEOUT_MS`
-- `ANTHROPIC_BASE_URL`
-- `ANTHROPIC_AUTH_TOKEN`
-- `ANTHROPIC_API_KEY`
+- `OPENAI_BASE_URL`
+- `OPENAI_API_KEY`
+- `OPENAI_AUTH_TOKEN`
 
 ## 内置工具
 
@@ -214,8 +227,6 @@ MiniCode-Go 会发现这些目录里的 `SKILL.md`：
 
 - `~/.mini-code/skills/<name>/SKILL.md`
 - `.mini-code/skills/<name>/SKILL.md`
-- `~/.claude/skills/<name>/SKILL.md`
-- `.claude/skills/<name>/SKILL.md`
 
 命令：
 
@@ -285,7 +296,7 @@ GOCACHE=/private/tmp/minicode-go-gocache go test ./...
 ```text
 cmd/minicode          CLI entry
 internal/agent        model -> tool -> model loop
-internal/model        Anthropic adapter and mock model
+internal/model        OpenAI-compatible adapter and mock model
 internal/tool         unified tool protocol
 internal/tools        built-in tools
 internal/permissions  path / command / edit approvals

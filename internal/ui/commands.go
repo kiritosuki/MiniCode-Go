@@ -17,7 +17,7 @@ var slashCommands = []struct{ Usage, Description string }{
 	{"/status", "Show current model and config source."},
 	{"/model", "Show the current model."},
 	{"/model <model-name>", "Persist a model override into ~/.mini-code/settings.json."},
-	{"/config-paths", "Show mini-code and Claude fallback settings paths."},
+	{"/config-paths", "Show mini-code settings paths."},
 	{"/skills", "List discovered SKILL.md workflows."},
 	{"/mcp", "Show configured MCP servers and connection state."},
 	{"/tasks", "Show background shell tasks started by run_command."},
@@ -62,7 +62,6 @@ func HandleLocalCommand(input, cwd string, reg *tool.Registry) (string, bool) {
 			"mini-code settings: " + config.SettingsPath(),
 			"mini-code permissions: " + config.PermissionsPath(),
 			"mini-code mcp: " + config.MCPPath(),
-			"compat fallback: " + config.ClaudeSettingsPath(),
 		}, "\n"), true
 	case input == "/permissions":
 		return "permission store: " + config.PermissionsPath(), true
@@ -71,7 +70,7 @@ func HandleLocalCommand(input, cwd string, reg *tool.Registry) (string, bool) {
 	case input == "/skills":
 		skills := reg.Skills()
 		if len(skills) == 0 {
-			return "No skills discovered. Add skills under ~/.mini-code/skills/<name>/SKILL.md, .mini-code/skills/<name>/SKILL.md, .claude/skills/<name>/SKILL.md, or ~/.claude/skills/<name>/SKILL.md.", true
+			return "No skills discovered. Add skills under ~/.mini-code/skills/<name>/SKILL.md or .mini-code/skills/<name>/SKILL.md.", true
 		}
 		var lines []string
 		for _, s := range skills {
@@ -135,9 +134,9 @@ func HandleLocalCommand(input, cwd string, reg *tool.Registry) (string, bool) {
 		if err != nil {
 			return err.Error(), true
 		}
-		auth := "ANTHROPIC_API_KEY"
+		auth := "OPENAI_API_KEY"
 		if runtime.AuthToken != "" {
-			auth = "ANTHROPIC_AUTH_TOKEN"
+			auth = "OPENAI_AUTH_TOKEN"
 		}
 		return strings.Join([]string{
 			"model: " + runtime.Model,

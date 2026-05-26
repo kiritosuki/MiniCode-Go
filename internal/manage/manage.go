@@ -323,18 +323,18 @@ func handleInstall(writeLauncher bool) error {
 	if env == nil {
 		env = map[string]any{}
 	}
-	model, err := askRequired(reader, "Model name", firstNonEmpty(settings.Model, fmt.Sprint(env["ANTHROPIC_MODEL"])))
+	model, err := askRequired(reader, "Model name", firstNonEmpty(settings.Model, fmt.Sprint(env["OPENAI_MODEL"])))
 	if err != nil {
 		return err
 	}
-	baseURL, err := askRequired(reader, "ANTHROPIC_BASE_URL", firstNonEmpty(fmt.Sprint(env["ANTHROPIC_BASE_URL"]), "https://api.anthropic.com"))
+	baseURL, err := askRequired(reader, "OPENAI_BASE_URL", firstNonEmpty(fmt.Sprint(env["OPENAI_BASE_URL"]), "https://api.openai.com/v1"))
 	if err != nil {
 		return err
 	}
-	savedToken := strings.TrimSpace(fmt.Sprint(env["ANTHROPIC_AUTH_TOKEN"]))
-	label := "ANTHROPIC_AUTH_TOKEN [not set]"
+	savedToken := strings.TrimSpace(fmt.Sprint(env["OPENAI_API_KEY"]))
+	label := "OPENAI_API_KEY [not set]"
 	if savedToken != "" {
-		label = "ANTHROPIC_AUTH_TOKEN [saved]"
+		label = "OPENAI_API_KEY [saved]"
 	}
 	fmt.Print(label + ": ")
 	tokenLine, _ := reader.ReadString('\n')
@@ -343,12 +343,12 @@ func handleInstall(writeLauncher bool) error {
 		token = savedToken
 	}
 	if token == "" {
-		return fmt.Errorf("ANTHROPIC_AUTH_TOKEN 不能为空")
+		return fmt.Errorf("OPENAI_API_KEY 不能为空")
 	}
 	if err := config.SaveMiniCodeSettings(config.Settings{Model: model, Env: map[string]any{
-		"ANTHROPIC_BASE_URL":   baseURL,
-		"ANTHROPIC_AUTH_TOKEN": token,
-		"ANTHROPIC_MODEL":      model,
+		"OPENAI_BASE_URL": baseURL,
+		"OPENAI_API_KEY":  token,
+		"OPENAI_MODEL":    model,
 	}}); err != nil {
 		return err
 	}

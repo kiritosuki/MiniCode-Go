@@ -68,7 +68,7 @@ func RunTurn(opts TurnOptions) []ChatMessage
 MiniCode-Go 的 `RunTurn` 还做了几件生产级处理：
 
 - 空响应重试
-- Anthropic `pause_turn` / thinking `max_tokens` 恢复
+- OpenAI-compatible `length` / `max_tokens` 截断恢复
 - 工具异常保护
 - 大工具结果替换
 - 最大工具步数限制
@@ -78,27 +78,27 @@ MiniCode-Go 的 `RunTurn` 还做了几件生产级处理：
 
 ## 3. 模型适配器：把内部消息转换成供应商协议
 
-MiniCode-Go 的 Anthropic 适配器在：
+MiniCode-Go 的 OpenAI-compatible 适配器在：
 
 ```text
-internal/model/anthropic.go
+internal/model/openai.go
 ```
 
 它做三件事：
 
-1. 把内部 `ChatMessage` 转成 Anthropic Messages API 格式。
-2. 把本地工具注册成 Anthropic tool schema。
-3. 把 Anthropic 响应解析回 `AgentStep`。
+1. 把内部 `ChatMessage` 转成 OpenAI Chat Completions messages。
+2. 把本地工具注册成 OpenAI `tools[].function` schema。
+3. 把 OpenAI-compatible 响应解析回 `AgentStep`。
 
 需要特别注意的点：
 
-- `system` 单独放到 system 字段。
-- `assistant_tool_call` 转成 `tool_use` block。
-- `tool_result` 转成 user role 的 `tool_result` block。
-- `assistant_thinking` 里的 thinking/redacted_thinking block 要原样回传。
+- `system` 转成 system role message。
+- 连续的 `assistant_tool_call` 合并成一个 assistant `tool_calls` message。
+- `tool_result` 转成 role 为 `tool` 的 message，并保留 `tool_call_id`。
+- function arguments 必须是 JSON 字符串，解析失败时要保留原始参数，方便诊断。
 - provider usage 要记录到 assistant 侧消息，后续做 token accounting。
 
-如果你换成 OpenAI、Gemini 或其他模型，只需要实现同一个 `ModelAdapter` 接口，agent loop 不需要改。
+如果你换成 Gemini 或其他非 OpenAI 规范模型，只需要实现同一个 `ModelAdapter` 接口，agent loop 不需要改。
 
 ## 4. 工具系统：统一协议比工具本身更重要
 
@@ -420,8 +420,6 @@ skills 是本地 `SKILL.md` 工作流文档。
 
 - `~/.mini-code/skills/<name>/SKILL.md`
 - `.mini-code/skills/<name>/SKILL.md`
-- `~/.claude/skills/<name>/SKILL.md`
-- `.claude/skills/<name>/SKILL.md`
 
 模型先看到 skill summary，需要完整内容时调用：
 
@@ -475,13 +473,12 @@ internal/manage/manage.go
 - `minicode skills ...`
 - `minicode sessions ...`
 
-配置读取顺序兼容 MiniCode TS 版：
+配置读取顺序：
 
-1. Claude fallback settings
-2. global MCP config
-3. project MCP config
-4. MiniCode settings
-5. process env override
+1. global MCP config
+2. project MCP config
+3. MiniCode settings
+4. process env override
 
 ## 15. TUI 如何理解
 
@@ -520,7 +517,7 @@ internal/ui/commands.go
 6. `internal/tools/files.go`
 7. `internal/permissions/permissions.go`
 8. `internal/tools/review.go`
-9. `internal/model/anthropic.go`
+9. `internal/model/openai.go`
 10. `internal/storage/tool_results.go`
 11. `internal/compact/token.go`
 12. `internal/compact/compact.go`
@@ -573,7 +570,7 @@ mock model 不调用真实 API，只返回固定 tool call 或答案。
 
 ### Step 5：接真实模型
 
-实现 Anthropic adapter。
+实现 OpenAI-compatible adapter。
 
 重点是消息转换和 tool schema。
 
@@ -668,7 +665,7 @@ MiniCode-Go 的关键不是某个 API，而是这些架构原则：
 建议做几个小实验：
 
 1. 新增一个 `json_query` 工具，读取 JSON 并按 path 查询字段。
-2. 新增一个 OpenAI-compatible adapter，实现同一个 `ModelAdapter`。
+2. 新增一个 Gemini adapter，实现同一个 `ModelAdapter`。
 3. 给 `run_command` 增加 cancel current foreground command。
 4. 给 TUI 增加 context badge。
 5. 写一个简单 MCP server，让 MiniCode-Go 动态加载它的工具。

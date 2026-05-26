@@ -18,8 +18,6 @@ func roots(cwd string) []struct{ root, source string } {
 	return []struct{ root, source string }{
 		{filepath.Join(cwd, ".mini-code", "skills"), "project"},
 		{filepath.Join(home, ".mini-code", "skills"), "user"},
-		{filepath.Join(cwd, ".claude", "skills"), "compat_project"},
-		{filepath.Join(home, ".claude", "skills"), "compat_user"},
 	}
 }
 
